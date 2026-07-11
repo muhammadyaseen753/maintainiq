@@ -1,0 +1,41 @@
+version: '3.9'
+
+# Production compose file, intended for deployment on a single EC2 instance
+# or any Docker host. Uses pre-built images from a registry (set via IMAGE_TAG)
+# rather than building locally, and relies on a managed MongoDB (Atlas) via MONGO_URI.
+
+services:
+  backend:
+    image: ${BACKEND_IMAGE:-maintainiq-backend}:${IMAGE_TAG:-latest}
+    container_name: maintainiq-backend
+    restart: always
+    ports:
+      - '5000:5000'
+    env_file:
+      - ./backend/.env
+    environment:
+      - NODE_ENV=production
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-maintainiq-frontend}:${IMAGE_TAG:-latest}
+    container_name: maintainiq-frontend
+    restart: always
+    ports:
+      - '80:80'
+    depends_on:
+      - backend
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
